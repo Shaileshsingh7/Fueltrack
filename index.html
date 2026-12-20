@@ -48,7 +48,7 @@ label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}input,se
 <section id="fuel" class="hidden">
 <h2 id="fuelHeading">Add fuel refill</h2><div class="panel"><form id="fuelForm"><input id="fEditId" type="hidden"><div class="formgrid">
 <div><label>Date</label><input id="fDate" type="date" required></div>
-<div><label>Odometer (km)</label><input id="fOdo" type="number" min="0" step="0.1" placeholder="e.g. 228" required></div>
+<div><label>Odometer KM / Trip KM</label><input id="fOdo" type="number" min="0" step="0.1" placeholder="e.g. 228" required></div>
 <div><label>Fuel type</label><select id="fType"><option>CNG</option><option>Petrol</option></select></div>
 <div><label>Quantity (kg / litre)</label><input id="fQty" type="number" min="0.001" step="0.001" required></div>
 <div><label>Rate (₹ per kg / litre)</label><input id="fRate" type="number" min="0" step="0.01" required></div>
@@ -71,7 +71,7 @@ label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}input,se
 <div><label>Starting CNG balance (kg)</label><input id="tStartGas" type="number" min="0" step=".001" required></div>
 <div><label>Ending CNG balance (kg)</label><input id="tEndGas" type="number" min="0" step=".001" required></div>
 <div class="full"><label>Notes (optional)</label><input id="tNotes" placeholder="Route, traffic, AC usage…"></div>
-</div><p class="note">If the car uses petrol already in the tank, choose “Yes” and enter the petrol kilometres—even if you did not buy petrol during this trip. The app subtracts these kilometres from total distance before calculating CNG mileage. CNG consumption = CNG bought during the trip + starting CNG balance − ending CNG balance. Fuel refills can be linked to the trip, or matched automatically by odometer reading.</p><div class="actions"><button id="tripSaveBtn" type="submit">Save trip</button><button class="secondary hidden" id="tripCancelBtn" type="button" onclick="cancelTripEdit()">Cancel edit</button></div></form></div>
+</div><p class="note">If the car uses petrol already in the tank, choose “Yes” and enter the petrol kilometres—even if you did not buy petrol during this trip. The app subtracts these kilometres from total distance before calculating CNG mileage. CNG consumption = CNG bought during the trip + starting CNG balance − ending CNG balance. Fuel refills can be linked to the trip, or matched automatically by odometer reading after the trip start. An entry at the starting odometer is treated as the opening balance and is not counted as a trip refill unless you explicitly assign it to the trip.</p><div class="actions"><button id="tripSaveBtn" type="submit">Save trip</button><button class="secondary hidden" id="tripCancelBtn" type="button" onclick="cancelTripEdit()">Cancel edit</button></div></form></div>
 <h2>Trip history</h2><div class="panel" id="tripList"></div>
 </section>
 
@@ -92,7 +92,7 @@ const num=n=>Number(n||0);
 function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2200)}
 function show(tab){['dashboard','fuel','trip','reports'].forEach(x=>$(x).classList.toggle('hidden',x!==tab));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));render()}
-function tripFuelEntries(t){return data.fuel.filter(f=>f.tripId===t.id||(!f.tripId&&num(f.odo)>=num(t.start)&&num(f.odo)<=num(t.end)))}
+function tripFuelEntries(t){return data.fuel.filter(f=>f.tripId===t.id||(!f.tripId&&num(f.odo)>num(t.start)&&num(f.odo)<=num(t.end)))}
 function tripCalc(t){let total=num(t.end)-num(t.start), petrolKm=Math.min(total,Math.max(0,num(t.petrolKm))), cngDist=Math.max(0,total-petrolKm), entries=tripFuelEntries(t), bought=entries.filter(f=>f.type==='CNG').reduce((s,f)=>s+num(f.qty),0), spend=entries.reduce((s,f)=>s+num(f.amount),0), petrolSpend=entries.filter(f=>f.type==='Petrol').reduce((s,f)=>s+num(f.amount),0), consumed=bought+num(t.startGas)-num(t.endGas);return {total,cngDist,petrolKm,bought,consumed,spend,petrolSpend,mileage:consumed>0?cngDist/consumed:0,costKm:total>0?spend/total:0}}
 function render(){
 const tripSelect=$('fTrip'); if(tripSelect){const current=tripSelect.value;tripSelect.innerHTML='<option value="">Not assigned to a trip</option>'+data.trips.map(t=>`<option value="${t.id}">${esc(t.name||'Trip')} · ${t.date}</option>`).join('');tripSelect.value=current;}
