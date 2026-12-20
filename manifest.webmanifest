@@ -1,0 +1,10 @@
+{
+  "name": "FuelTrack \u2013 CNG & Petrol Tracker",
+  "short_name": "FuelTrack",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f3f6fa",
+  "theme_color": "#12345a",
+  "description": "Personal CNG and petrol mileage tracker",
+  "icons": []
+}

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12345a">
+<meta name="description" content="Personal CNG and petrol mileage tracker">
+<link rel="manifest" href="manifest.webmanifest">
+<title>FuelTrack</title>
+<style>
+:root{--navy:#12345a;--blue:#245c91;--bg:#f3f6fa;--card:#fff;--ink:#182536;--muted:#69798c;--green:#17804a;--line:#e2e8f0;--orange:#b96b16}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:linear-gradient(135deg,#12345a,#245c91);color:#fff;padding:22px 18px 20px;border-radius:0 0 22px 22px}
+header .top{display:flex;justify-content:space-between;align-items:center}h1{font-size:24px;margin:0}header p{margin:5px 0 0;color:#d7e5f5;font-size:12px;letter-spacing:.08em}
+main{max-width:760px;margin:auto;padding:14px 14px 90px}.vehicle{font-size:14px;margin-top:15px;color:#e9f2fb}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px;box-shadow:0 2px 8px #18314a0a}
+.k{font-size:12px;color:var(--muted)}.v{font-size:22px;font-weight:750;margin-top:4px}.unit{font-size:11px;color:var(--muted)}
+h2{font-size:17px;margin:20px 2px 10px}.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+button{border:0;border-radius:11px;background:var(--navy);color:#fff;padding:12px 14px;font-weight:650;font-size:14px;cursor:pointer}
+button.secondary{background:#e9f0f7;color:var(--navy)}button.danger{background:#fff0ef;color:#a52a22}button.small{padding:7px 10px;font-size:12px}
+.panel{margin-top:12px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}input,select,textarea{width:100%;padding:11px;border:1px solid #ccd6e2;border-radius:9px;background:#fff;color:var(--ink);font:inherit}
+.full{grid-column:1/-1}.row{display:flex;gap:8px;align-items:center;justify-content:space-between}.hidden{display:none!important}
+.entry{border-top:1px solid var(--line);padding:12px 0}.entry:first-child{border-top:0}.entry strong{display:block}.entry small{color:var(--muted)}
+.pill{display:inline-block;background:#eaf3ff;color:#245c91;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:700}.pill.petrol{background:#fff1df;color:#94520d}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;gap:5px;padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom));z-index:5}
+.tabs button{flex:1;max-width:180px;background:transparent;color:var(--muted);padding:9px 5px}.tabs button.active{background:#eaf1f8;color:var(--navy)}
+.note{font-size:12px;color:var(--muted);line-height:1.5}.empty{padding:18px;text-align:center;color:var(--muted)}
+#toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:#172b40;color:white;padding:10px 15px;border-radius:9px;display:none;z-index:9}
+@media(max-width:420px){.formgrid{grid-template-columns:1fr}.full{grid-column:auto}.v{font-size:20px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div><h1>FuelTrack</h1><p>PERSONAL VEHICLE FUEL TRACKER</p></div><span style="font-size:27px">⛽</span></div><div class="vehicle">Nissan Magnite · CNG + Petrol</div></header>
+<main>
+<section id="dashboard">
+<div class="cards">
+ <div class="card"><div class="k">Latest trip CNG mileage</div><div class="v" id="dashMileage">—</div><div class="unit">km/kg</div></div>
+ <div class="card"><div class="k">Total fuel spend</div><div class="v" id="dashSpend">₹0</div><div class="unit">all recorded entries</div></div>
+ <div class="card"><div class="k">CNG filled</div><div class="v" id="dashKg">0.00</div><div class="unit">kg</div></div>
+ <div class="card"><div class="k">Fuel entries</div><div class="v" id="dashCount">0</div><div class="unit">refills recorded</div></div>
+</div>
+<h2>Quick actions</h2><div class="actions"><button onclick="show('fuel')">＋ Add fuel refill</button><button class="secondary" onclick="show('trip')">＋ Add trip</button></div>
+<h2>Recent activity</h2><div class="panel" id="recent"></div>
+<p class="note">Your information is stored in this browser on this device. Export a backup regularly, especially before clearing browser data or changing phones.</p>
+</section>
+
+<section id="fuel" class="hidden">
+<h2>Add fuel refill</h2><div class="panel"><form id="fuelForm"><div class="formgrid">
+<div><label>Date</label><input id="fDate" type="date" required></div>
+<div><label>Odometer (km)</label><input id="fOdo" type="number" min="0" step="0.1" placeholder="e.g. 228" required></div>
+<div><label>Fuel type</label><select id="fType"><option>CNG</option><option>Petrol</option></select></div>
+<div><label>Quantity (kg / litre)</label><input id="fQty" type="number" min="0.001" step="0.001" required></div>
+<div><label>Rate (₹ per kg / litre)</label><input id="fRate" type="number" min="0" step="0.01" required></div>
+<div><label>Amount (₹) – calculated</label><input id="fAmount" readonly></div>
+<div class="full"><label>Assign to trip (optional)</label><select id="fTrip"><option value="">Not assigned to a trip</option></select></div>
+<div class="full"><label>Station / location (optional)</label><input id="fStation" placeholder="Fuel station name"></div>
+<div class="full"><label>Notes (optional)</label><input id="fNotes" placeholder="Receipt number, comments…"></div>
+</div><p class="note">Amount is calculated automatically as quantity × rate.</p><button type="submit">Save fuel entry</button></form></div>
+<h2>Fuel history</h2><div class="panel" id="fuelList"></div>
+</section>
+
+<section id="trip" class="hidden">
+<h2>Record a trip</h2><div class="panel"><form id="tripForm"><div class="formgrid">
+<div><label>Trip name</label><input id="tName" placeholder="e.g. Mumbai to Ballia"></div>
+<div><label>Trip date</label><input id="tDate" type="date" required></div>
+<div><label>Start odometer (km)</label><input id="tStart" type="number" min="0" step=".1" required></div>
+<div><label>End odometer (km)</label><input id="tEnd" type="number" min="0" step=".1" required></div>
+<div><label>Distance on petrol (km)</label><input id="tPetrolKm" type="number" min="0" step=".1" value="0" required></div>
+<div><label>Starting CNG balance (kg)</label><input id="tStartGas" type="number" min="0" step=".001" required></div>
+<div><label>Ending CNG balance (kg)</label><input id="tEndGas" type="number" min="0" step=".001" required></div>
+<div class="full"><label>Notes (optional)</label><input id="tNotes" placeholder="Route, traffic, AC usage…"></div>
+</div><p class="note">Add all CNG and petrol purchases for this trip under Add fuel refill. CNG consumption = CNG bought + starting balance − ending balance. Petrol kilometres are excluded from CNG mileage.</p><button type="submit">Save trip</button></form></div>
+<h2>Trip history</h2><div class="panel" id="tripList"></div>
+</section>
+
+<section id="reports" class="hidden">
+<h2>Reports & backup</h2><div class="panel" id="reportSummary"></div>
+<div class="panel"><h3 style="margin-top:0">Export your data</h3><p class="note">Download a JSON backup to restore your records on another device, or export fuel and trip records as CSV.</p><div class="actions"><button onclick="backup()">Export backup</button><button class="secondary" onclick="csv('fuel')">Fuel CSV</button><button class="secondary" onclick="csv('trips')">Trips CSV</button><label class="secondary" style="padding:12px;border-radius:11px;text-align:center;font-weight:650;color:#12345a;cursor:pointer">Import backup<input type="file" accept=".json,application/json" onchange="restore(event)" hidden></label></div></div>
+<div class="panel"><h3 style="margin-top:0">Data management</h3><p class="note">Records stay on this device/browser. Keep a backup before deleting anything.</p><button class="danger" onclick="clearAll()">Delete all app data</button></div>
+</section>
+</main>
+<nav class="tabs"><button class="active" data-tab="dashboard" onclick="show('dashboard')">⌂ Home</button><button data-tab="fuel" onclick="show('fuel')">＋ Fuel</button><button data-tab="trip" onclick="show('trip')">↗ Trips</button><button data-tab="reports" onclick="show('reports')">▥ Reports</button></nav>
+<div id="toast"></div>
+<script>
+const KEY='fueltrack_v1';
+let data=JSON.parse(localStorage.getItem(KEY)||'{"fuel":[],"trips":[]}');
+const $=id=>document.getElementById(id);
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+const num=n=>Number(n||0);
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2200)}
+function show(tab){['dashboard','fuel','trip','reports'].forEach(x=>$(x).classList.toggle('hidden',x!==tab));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));render()}
+function tripCalc(t){let total=t.end-t.start, cngDist=total-t.petrolKm, bought=data.fuel.filter(f=>f.tripId===t.id&&f.type==='CNG').reduce((s,f)=>s+f.qty,0), spend=data.fuel.filter(f=>f.tripId===t.id).reduce((s,f)=>s+f.amount,0), petrolSpend=data.fuel.filter(f=>f.tripId===t.id&&f.type==='Petrol').reduce((s,f)=>s+f.amount,0), consumed=bought+t.startGas-t.endGas;return {total,cngDist,bought,consumed,spend,petrolSpend,mileage:consumed>0?cngDist/consumed:0,costKm:total>0?spend/total:0}}
+function render(){
+const tripSelect=$('fTrip'); if(tripSelect){const current=tripSelect.value;tripSelect.innerHTML='<option value="">Not assigned to a trip</option>'+data.trips.map(t=>`<option value="${t.id}">${esc(t.name||'Trip')} · ${t.date}</option>`).join('');tripSelect.value=current;}
+let cng=data.fuel.filter(f=>f.type==='CNG'), totalSpend=data.fuel.reduce((s,f)=>s+f.amount,0), latest=data.trips.length?tripCalc(data.trips[data.trips.length-1]):null;
+$('dashMileage').textContent=latest&&latest.mileage?latest.mileage.toFixed(2):'—';$('dashSpend').textContent=money(totalSpend);$('dashKg').textContent=cng.reduce((s,f)=>s+f.qty,0).toFixed(2);$('dashCount').textContent=data.fuel.length;
+let recent=[...data.fuel.map(f=>({...f,kind:'fuel'})),...data.trips.map(t=>({...t,kind:'trip'}))].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,5);
+$('recent').innerHTML=recent.length?recent.map(x=>x.kind==='fuel'?`<div class="entry"><strong><span class="pill ${x.type==='Petrol'?'petrol':''}">${x.type}</span> ${x.qty} ${x.type==='CNG'?'kg':'L'} · ${money(x.amount)}</strong><small>${x.date} · ${x.odo} km · ${esc(x.station||'')}</small></div>`:`<div class="entry"><strong>Trip: ${esc(x.name||'Unnamed trip')}</strong><small>${x.date} · ${x.start}–${x.end} km</small></div>`).join(''):'<div class="empty">No records yet. Add a fuel refill or trip to get started.</div>';
+$('fuelList').innerHTML=data.fuel.length?[...data.fuel].reverse().map(f=>`<div class="entry"><div class="row"><strong>${f.type} · ${f.qty} ${f.type==='CNG'?'kg':'L'}</strong><button class="danger small" onclick="del('fuel','${f.id}')">Delete</button></div><small>${f.date} · ${f.odo} km · ${money(f.amount)} · ₹${f.rate}/unit</small><br><small>${esc(f.station||'')}</small></div>`).join(''):'<div class="empty">No fuel entries yet.</div>';
+$('tripList').innerHTML=data.trips.length?[...data.trips].reverse().map(t=>{let c=tripCalc(t);return `<div class="entry"><div class="row"><strong>${esc(t.name||'Trip')}</strong><button class="danger small" onclick="del('trips','${t.id}')">Delete</button></div><small>${t.date} · ${c.total.toFixed(1)} km total · ${c.cngDist.toFixed(1)} km on CNG</small><p style="margin:7px 0 0"><b>${c.mileage?c.mileage.toFixed(2)+' km/kg':'—'}</b> CNG mileage · ${money(c.spend)} recorded fuel spend</p></div>`}).join(''):'<div class="empty">No trips recorded yet.</div>';
+$('reportSummary').innerHTML=`<div class="entry"><small>Fuel entries</small><strong>${data.fuel.length}</strong></div><div class="entry"><small>Total CNG purchased</small><strong>${cng.reduce((s,f)=>s+f.qty,0).toFixed(3)} kg</strong></div><div class="entry"><small>Total CNG spend</small><strong>${money(cng.reduce((s,f)=>s+f.amount,0))}</strong></div><div class="entry"><small>Total petrol spend</small><strong>${money(data.fuel.filter(f=>f.type==='Petrol').reduce((s,f)=>s+f.amount,0))}</strong></div><div class="entry"><small>Trips recorded</small><strong>${data.trips.length}</strong></div>`;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function del(kind,id){if(confirm('Delete this record?')){data[kind]=data[kind].filter(x=>x.id!==id);save();toast('Record deleted')}}
+$('fDate').value=new Date().toISOString().slice(0,10);$('tDate').value=new Date().toISOString().slice(0,10);
+function updateAmount(){$('fAmount').value=(num($('fQty').value)*num($('fRate').value)).toFixed(2)}
+['fQty','fRate'].forEach(id=>$(id).addEventListener('input',updateAmount));
+$('fuelForm').addEventListener('submit',e=>{e.preventDefault();let qty=num($('fQty').value),rate=num($('fRate').value);data.fuel.push({id:crypto.randomUUID(),date:$('fDate').value,odo:num($('fOdo').value),type:$('fType').value,qty,rate,amount:qty*rate,station:$('fStation').value,notes:$('fNotes').value,tripId:$('fTrip').value||null});save();e.target.reset();$('fDate').value=new Date().toISOString().slice(0,10);$('fAmount').value='';toast('Fuel entry saved')});
+$('tripForm').addEventListener('submit',e=>{e.preventDefault();let t={id:crypto.randomUUID(),name:$('tName').value,date:$('tDate').value,start:num($('tStart').value),end:num($('tEnd').value),petrolKm:num($('tPetrolKm').value),startGas:num($('tStartGas').value),endGas:num($('tEndGas').value),notes:$('tNotes').value};if(t.end<=t.start||t.petrolKm>t.end-t.start){alert('Check odometer and petrol distance values.');return}data.trips.push(t);save();e.target.reset();$('tDate').value=new Date().toISOString().slice(0,10);toast('Trip saved. Next, link fuel entries to it in the data backup if needed.')});
+function backup(){download('fueltrack-backup.json',JSON.stringify(data,null,2),'application/json')}
+function download(name,content,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
+function csv(kind){let rows=kind==='fuel'?data.fuel:data.trips;if(!rows.length){toast('Nothing to export');return}let keys=Object.keys(rows[0]);let out=[keys.join(','),...rows.map(r=>keys.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');download('fueltrack-'+kind+'.csv',out,'text/csv')}
+function restore(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.fuel)||!Array.isArray(x.trips))throw 0;if(confirm('Replace current records with this backup?')){data=x;save();toast('Backup restored')}}catch{alert('That backup file is not valid.')}};r.readAsText(f)}
+function clearAll(){if(confirm('Permanently delete all FuelTrack records on this device? Export a backup first if needed.')){data={fuel:[],trips:[]};save();toast('All records deleted')}}
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();
+</script>
+</body></html>
